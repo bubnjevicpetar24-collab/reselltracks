@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ResellTrack">
+<meta name="theme-color" content="#0a0a0a">
+<title>ResellTrack</title>
+<link rel="manifest" href="manifest.json">
+
+<!-- Apple Touch Icons inline via SVG data URI -->
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230a0a0a'/%3E%3Ctext x='90' y='115' font-size='80' text-anchor='middle' fill='%2300ff88'%3E₿%3C/text%3E%3C/svg%3E">
+
+<style>
+:root {
+  --bg: #0a0a0a;
+  --bg2: #141414;
+  --bg3: #1e1e1e;
+  --border: #2a2a2a;
+  --text: #f0f0f0;
+  --muted: #666;
+  --green: #00e87a;
+  --red: #ff4757;
+  --amber: #ffa502;
+  --blue: #3d8bff;
+  --accent: #00e87a;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+  min-height: 100vh;
+  max-width: 430px;
+  margin: 0 auto;
+  padding-top: calc(var(--safe-top) + 0px);
+  padding-bottom: calc(var(--safe-bottom) + 80px);
+  overflow-x: hidden;
+}
+
+/* Header */
+.header {
+  padding: 20px 20px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 10;
+  border-bottom: 1px solid var(--border);
+}
+.header-left h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; }
+.header-left h1 span { color: var(--green); }
+.header-left p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.header-date { font-size: 12px; color: var(--muted); text-align: right; }
+
+/* Stats grid */
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 16px 20px;
+}
+.stat {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px;
+}
+.stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+.stat-value { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+.stat-value.green { color: var(--green); }
+.stat-value.red { color: var(--red); }
+.stat-value.amber { color: var(--amber); }
+.stat-value.blue { color: var(--blue); }
+
+/* Section */
+.section { padding: 0 20px 16px; }
+.section-title {
+  font-size: 13px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 10px;
+  margin-top: 4px;
+}
+
+/* Cards */
+.card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.card-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.card-row:last-child { border-bottom: none; }
+.card-row-left { flex: 1; min-width: 0; }
+.card-row-name { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-row-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.card-row-right { text-align: right; flex-shrink: 0; margin-left: 12px; }
+.card-row-amount { font-size: 16px; font-weight: 600; }
+.card-row-profit { font-size: 12px; margin-top: 2px; }
+
+.badge {
+  display: inline-block;
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 20px;
+  margin-top: 4px;
+  font-weight: 500;
+}
+
+/* Bottom nav */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 430px;
+  background: rgba(10,10,10,0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid var(--border);
+  display: flex;
+  padding-bottom: var(--safe-bottom);
+  z-index: 100;
+}
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 0 8px;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 10px;
+  gap: 3px;
+  transition: color 0.2s;
+}
+.nav-item.active { color: var(--green); }
+.nav-icon { font-size: 22px; line-height: 1; }
+
+/* Tabs content */
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* Add button FAB */
+.fab {
+  position: fixed;
+  bottom: calc(var(--safe-bottom) + 70px);
+  right: 20px;
+  width: 52px;
+  height: 52px;
+  background: var(--green);
+  color: #000;
+  border: none;
+  border-radius: 50%;
+  font-size: 26px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 300;
+  box-shadow: 0 4px 20px rgba(0,232,122,0.35);
+  z-index: 99;
+  transition: transform 0.15s;
+}
+.fab:active { transform: scale(0.92); }
+
+/* Modal / Sheet */
+.sheet-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 200;
+  display: none;
+  backdrop-filter: blur(4px);
+}
+.sheet-overlay.open { display: block; }
+.sheet {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 430px;
+  background: var(--bg2);
+  border-radius: 24px 24px 0 0;
+  padding: 0 20px calc(var(--safe-bottom) + 20px);
+  z-index: 201;
+  max-height: 92vh;
+  overflow-y: auto;
+  transform: translateX(-50%) translateY(100%);
+  transition: transform 0.35s cubic-bezier(0.32,0.72,0,1);
+}
+.sheet.open { transform: translateX(-50%) translateY(0); }
+.sheet-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 12px auto 20px; }
+.sheet-title { font-size: 18px; font-weight: 700; margin-bottom: 20px; }
+
+/* Form */
+.field { margin-bottom: 14px; }
+.field label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.4px; }
+.field input, .field select {
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 13px 14px;
+  font-size: 16px;
+  color: var(--text);
+  outline: none;
+  -webkit-appearance: none;
+}
+.field input:focus, .field select:focus { border-color: var(--green); }
+.field select option { background: var(--bg3); }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.btn-primary {
+  width: 100%;
+  padding: 15px;
+  background: var(--green);
+  color: #000;
+  font-size: 16px;
+  font-weight: 700;
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+  margin-top: 6px;
+}
+.btn-primary:active { opacity: 0.85; }
+
+/* Type selector */
+.type-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+.type-btn {
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg3);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: center;
+}
+.type-btn.active { border-color: var(--green); color: var(--green); background: rgba(0,232,122,0.08); }
+
+/* Chart bars */
+.bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.bar-label { font-size: 12px; color: var(--muted); width: 36px; flex-shrink: 0; }
+.bar-track { flex: 1; background: var(--bg3); border-radius: 6px; height: 24px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 6px; display: flex; align-items: center; padding: 0 8px; font-size: 11px; font-weight: 600; color: #000; min-width: 8px; transition: width 0.5s cubic-bezier(0.34,1.56,0.64,1); }
+.bar-val { font-size: 12px; font-weight: 600; width: 60px; text-align: right; flex-shrink: 0; }
+
+/* Delete swipe hint */
+.del-btn {
+  background: none;
+  border: none;
+  color: var(--red);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+  margin-top: 3px;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--muted);
+}
+.empty-state .empty-icon { font-size: 40px; margin-bottom: 10px; }
+.empty-state p { font-size: 14px; }
+
+/* Profit pill */
+.profit-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 20px;
+  margin-top: 4px;
+}
+.profit-pill.pos { background: rgba(0,232,122,0.12); color: var(--green); }
+.profit-pill.neg { background: rgba(255,71,87,0.12); color: var(--red); }
+
+/* Settings */
+.settings-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.settings-item:last-child { border-bottom: none; }
+.settings-item span { font-size: 15px; }
+.settings-item .settings-val { font-size: 14px; color: var(--muted); }
+
+.danger-btn {
+  width: 100%;
+  padding: 14px;
+  background: rgba(255,71,87,0.1);
+  color: var(--red);
+  font-size: 15px;
+  font-weight: 600;
+  border: 1px solid rgba(255,71,87,0.3);
+  border-radius: 14px;
+  cursor: pointer;
+  margin-top: 10px;
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-left">
+    <h1>Resell<span>Track</span></h1>
+    <p id="header-sub">Dein Profit Dashboard</p>
+  </div>
+  <div class="header-date" id="header-date"></div>
+</div>
+
+<!-- TAB: Übersicht -->
+<div id="tab-home" class="tab-content active">
+  <div class="stats">
+    <div class="stat"><div class="stat-label">Umsatz</div><div class="stat-value blue" id="s-revenue">€0</div></div>
+    <div class="stat"><div class="stat-label">Ausgaben</div><div class="stat-value red" id="s-expenses">€0</div></div>
+    <div class="stat"><div class="stat-label">Profit</div><div class="stat-value green" id="s-profit">€0</div></div>
+    <div class="stat"><div class="stat-label">Marge</div><div class="stat-value amber" id="s-margin">0%</div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Letzte Einträge</div>
+    <div id="recent-list"></div>
+  </div>
+</div>
+
+<!-- TAB: Verkäufe -->
+<div id="tab-sales" class="tab-content">
+  <div class="section" style="padding-top:16px">
+    <div class="section-title">Alle Verkäufe</div>
+    <div id="sales-list"></div>
+  </div>
+</div>
+
+<!-- TAB: Ausgaben -->
+<div id="tab-expenses" class="tab-content">
+  <div class="section" style="padding-top:16px">
+    <div class="section-title">Alle Ausgaben</div>
+    <div id="expenses-list"></div>
+  </div>
+</div>
+
+<!-- TAB: Statistik -->
+<div id="tab-stats" class="tab-content">
+  <div class="section" style="padding-top:16px">
+    <div class="section-title">Profit nach Monat</div>
+    <div class="card" style="padding:14px 16px" id="month-chart"></div>
+  </div>
+  <div class="section">
+    <div class="section-title">Nach Kategorie</div>
+    <div class="card" style="padding:14px 16px" id="cat-chart"></div>
+  </div>
+  <div class="section">
+    <div class="section-title">Top Artikel</div>
+    <div class="card" id="top-items"></div>
+  </div>
+</div>
+
+<!-- TAB: Einstellungen -->
+<div id="tab-settings" class="tab-content">
+  <div class="section" style="padding-top:16px">
+    <div class="section-title">Info</div>
+    <div class="card">
+      <div class="settings-item"><span>Verkäufe</span><span class="settings-val" id="set-sales-count">0</span></div>
+      <div class="settings-item"><span>Ausgaben</span><span class="settings-val" id="set-exp-count">0</span></div>
+      <div class="settings-item"><span>Bester Monat</span><span class="settings-val" id="set-best-month">–</span></div>
+    </div>
+
+    <div class="section-title" style="margin-top:16px">Export</div>
+    <div class="card">
+      <div class="settings-item" style="cursor:pointer" onclick="exportCSV()">
+        <span>📄 Als CSV exportieren</span>
+        <span class="settings-val">→</span>
+      </div>
+    </div>
+
+    <div class="section-title" style="margin-top:16px">Daten</div>
+    <button class="danger-btn" onclick="clearAll()">🗑 Alle Daten löschen</button>
+  </div>
+</div>
+
+<!-- Bottom Nav -->
+<div class="bottom-nav">
+  <button class="nav-item active" onclick="switchTab('home',this)">
+    <span class="nav-icon">📊</span>
+    <span>Übersicht</span>
+  </button>
+  <button class="nav-item" onclick="switchTab('sales',this)">
+    <span class="nav-icon">🏷️</span>
+    <span>Verkäufe</span>
+  </button>
+  <button class="nav-item" onclick="switchTab('expenses',this)">
+    <span class="nav-icon">💸</span>
+    <span>Ausgaben</span>
+  </button>
+  <button class="nav-item" onclick="switchTab('stats',this)">
+    <span class="nav-icon">📈</span>
+    <span>Statistik</span>
+  </button>
+  <button class="nav-item" onclick="switchTab('settings',this)">
+    <span class="nav-icon">⚙️</span>
+    <span>Mehr</span>
+  </button>
+</div>
+
+<!-- FAB -->
+<button class="fab" onclick="openSheet()" id="fab">+</button>
+
+<!-- Sheet Overlay -->
+<div class="sheet-overlay" id="overlay" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title" id="sheet-title">Eintrag hinzufügen</div>
+
+  <!-- Type Selector -->
+  <div class="type-selector">
+    <button class="type-btn active" id="type-sale" onclick="setType('sale')">🏷️ Verkauf</button>
+    <button class="type-btn" id="type-expense" onclick="setType('expense')">💸 Ausgabe</button>
+  </div>
+
+  <!-- Sale fields -->
+  <div id="sale-fields">
+    <div class="field">
+      <label>Artikel</label>
+      <input type="text" id="sale-name" placeholder="z.B. Nike Air Max 90">
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>Verkaufspreis (€)</label>
+        <input type="number" inputmode="decimal" id="sale-price" placeholder="120">
+      </div>
+      <div class="field">
+        <label>Einkaufspreis (€)</label>
+        <input type="number" inputmode="decimal" id="sale-cost" placeholder="80">
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>Kategorie</label>
+        <select id="sale-cat">
+          <option>Sneaker</option>
+          <option>Kleidung</option>
+          <option>Elektronik</option>
+          <option>Taschen</option>
+          <option>Uhren</option>
+          <option>Sonstiges</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Plattform</label>
+        <select id="sale-plat">
+          <option>StockX</option>
+          <option>eBay</option>
+          <option>Vinted</option>
+          <option>Kleinanzeigen</option>
+          <option>Instagram</option>
+          <option>Sonstiges</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Expense fields -->
+  <div id="expense-fields" style="display:none">
+    <div class="field">
+      <label>Beschreibung</label>
+      <input type="text" id="exp-name" placeholder="z.B. Versandkosten">
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>Betrag (€)</label>
+        <input type="number" inputmode="decimal" id="exp-amount" placeholder="15">
+      </div>
+      <div class="field">
+        <label>Kategorie</label>
+        <select id="exp-cat">
+          <option>Versand</option>
+          <option>Plattformgebühr</option>
+          <option>Einkauf</option>
+          <option>Verpackung</option>
+          <option>Tools/Abo</option>
+          <option>Sonstiges</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-primary" onclick="saveEntry()">Eintragen</button>
+</div>
+
+<script>
+// ── Data ──────────────────────────────────────────────────────────────────
+const STORE = 'reselltrack_v1';
+let data = { sales: [], expenses: [] };
+
+function loadData() {
+  try { const s = localStorage.getItem(STORE); if (s) data = JSON.parse(s); } catch(e) {}
+}
+function saveData() {
+  try { localStorage.setItem(STORE, JSON.stringify(data)); } catch(e) {}
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,5); }
+function today() {
+  return new Date().toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit', year:'numeric' });
+}
+function fmtMoney(n) { return '€' + (Math.round(n * 100) / 100).toFixed(2); }
+
+// ── Header ────────────────────────────────────────────────────────────────
+function updateHeader() {
+  const now = new Date();
+  document.getElementById('header-date').innerHTML =
+    now.toLocaleDateString('de-DE', { weekday:'short', day:'numeric', month:'short' });
+}
+
+// ── Tab switching ─────────────────────────────────────────────────────────
+let currentTab = 'home';
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  currentTab = name;
+  // hide FAB on settings
+  document.getElementById('fab').style.display = name === 'settings' ? 'none' : 'flex';
+  render();
+}
+
+// ── Sheet ─────────────────────────────────────────────────────────────────
+let entryType = 'sale';
+function openSheet() {
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('sheet').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeSheet() {
+  document.getElementById('overlay').classList.remove('open');
+  document.getElementById('sheet').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function setType(t) {
+  entryType = t;
+  document.getElementById('type-sale').classList.toggle('active', t === 'sale');
+  document.getElementById('type-expense').classList.toggle('active', t === 'expense');
+  document.getElementById('sale-fields').style.display = t === 'sale' ? 'block' : 'none';
+  document.getElementById('expense-fields').style.display = t === 'expense' ? 'block' : 'none';
+}
+function saveEntry() {
+  if (entryType === 'sale') {
+    const name = document.getElementById('sale-name').value.trim();
+    const price = parseFloat(document.getElementById('sale-price').value);
+    const cost = parseFloat(document.getElementById('sale-cost').value);
+    if (!name || isNaN(price) || isNaN(cost)) { alert('Bitte alle Felder ausfüllen'); return; }
+    data.sales.push({
+      id: uid(), name, price, cost,
+      cat: document.getElementById('sale-cat').value,
+      plat: document.getElementById('sale-plat').value,
+      date: today(), ts: Date.now()
+    });
+    document.getElementById('sale-name').value = '';
+    document.getElementById('sale-price').value = '';
+    document.getElementById('sale-cost').value = '';
+  } else {
+    const name = document.getElementById('exp-name').value.trim();
+    const amount = parseFloat(document.getElementById('exp-amount').value);
+    if (!name || isNaN(amount)) { alert('Bitte alle Felder ausfüllen'); return; }
+    data.expenses.push({
+      id: uid(), name, amount,
+      cat: document.getElementById('exp-cat').value,
+      date: today(), ts: Date.now()
+    });
+    document.getElementById('exp-name').value = '';
+    document.getElementById('exp-amount').value = '';
+  }
+  saveData();
+  closeSheet();
+  render();
+}
+
+// ── Colors ────────────────────────────────────────────────────────────────
+const CAT_COLORS = {
+  Sneaker:'#00e87a', Kleidung:'#3d8bff', Elektronik:'#a78bfa',
+  Taschen:'#fb923c', Uhren:'#f59e0b', Sonstiges:'#6b7280',
+  Versand:'#ff4757', Plattformgebühr:'#ff6b81', Einkauf:'#ffa502',
+  Verpackung:'#ff7f50', 'Tools/Abo':'#00d2ff'
+};
+
+// ── Render ────────────────────────────────────────────────────────────────
+function render() {
+  updateStats();
+  if (currentTab === 'home') renderRecent();
+  if (currentTab === 'sales') renderSales();
+  if (currentTab === 'expenses') renderExpenses();
+  if (currentTab === 'stats') renderStats();
+  if (currentTab === 'settings') renderSettings();
+}
+
+function updateStats() {
+  const revenue = data.sales.reduce((a, s) => a + s.price, 0);
+  const cogs = data.sales.reduce((a, s) => a + s.cost, 0);
+  const extraExp = data.expenses.reduce((a, e) => a + e.amount, 0);
+  const totalExp = cogs + extraExp;
+  const profit = revenue - totalExp;
+  const margin = revenue > 0 ? (profit / revenue * 100) : 0;
+
+  document.getElementById('s-revenue').textContent = fmtMoney(revenue);
+  document.getElementById('s-expenses').textContent = fmtMoney(totalExp);
+  document.getElementById('s-profit').textContent = fmtMoney(profit);
+  document.getElementById('s-profit').className = 'stat-value ' + (profit >= 0 ? 'green' : 'red');
+  document.getElementById('s-margin').textContent = margin.toFixed(1) + '%';
+}
+
+function saleCard(s, showDel = false) {
+  const p = s.price - s.cost;
+  const col = CAT_COLORS[s.cat] || '#6b7280';
+  return `<div class="card-row">
+    <div class="card-row-left">
+      <div class="card-row-name">${s.name}</div>
+      <div class="card-row-sub">${s.date} · ${s.plat}</div>
+      <span class="badge" style="background:${col}22;color:${col}">${s.cat}</span>
+      ${showDel ? `<br><button class="del-btn" onclick="deleteSale('${s.id}')">✕ Löschen</button>` : ''}
+    </div>
+    <div class="card-row-right">
+      <div class="card-row-amount" style="color:#3d8bff">${fmtMoney(s.price)}</div>
+      <div class="profit-pill ${p >= 0 ? 'pos' : 'neg'}">${p >= 0 ? '+' : ''}${fmtMoney(p)}</div>
+    </div>
+  </div>`;
+}
+
+function expCard(e, showDel = false) {
+  const col = CAT_COLORS[e.cat] || '#6b7280';
+  return `<div class="card-row">
+    <div class="card-row-left">
+      <div class="card-row-name">${e.name}</div>
+      <div class="card-row-sub">${e.date}</div>
+      <span class="badge" style="background:${col}22;color:${col}">${e.cat}</span>
+      ${showDel ? `<br><button class="del-btn" onclick="deleteExp('${e.id}')">✕ Löschen</button>` : ''}
+    </div>
+    <div class="card-row-right">
+      <div class="card-row-amount" style="color:#ff4757">-${fmtMoney(e.amount)}</div>
+    </div>
+  </div>`;
+}
+
+function empty(msg) {
+  return `<div class="empty-state"><div class="empty-icon">📦</div><p>${msg}</p></div>`;
+}
+
+function renderRecent() {
+  const all = [
+    ...data.sales.map(s => ({ ...s, _type: 'sale' })),
+    ...data.expenses.map(e => ({ ...e, _type: 'exp' }))
+  ].sort((a, b) => b.ts - a.ts).slice(0, 8);
+
+  const el = document.getElementById('recent-list');
+  if (!all.length) { el.innerHTML = empty('Noch keine Einträge. Tippe + um zu starten.'); return; }
+  el.innerHTML = '<div class="card">' +
+    all.map(item => item._type === 'sale' ? saleCard(item) : expCard(item)).join('') +
+    '</div>';
+}
+
+function renderSales() {
+  const el = document.getElementById('sales-list');
+  if (!data.sales.length) { el.innerHTML = empty('Noch keine Verkäufe eingetragen.'); return; }
+  el.innerHTML = '<div class="card">' +
+    [...data.sales].reverse().map(s => saleCard(s, true)).join('') +
+    '</div>';
+}
+
+function renderExpenses() {
+  const el = document.getElementById('expenses-list');
+  if (!data.expenses.length) { el.innerHTML = empty('Noch keine Ausgaben eingetragen.'); return; }
+  el.innerHTML = '<div class="card">' +
+    [...data.expenses].reverse().map(e => expCard(e, true)).join('') +
+    '</div>';
+}
+
+function deleteSale(id) {
+  data.sales = data.sales.filter(s => s.id !== id);
+  saveData(); render();
+}
+function deleteExp(id) {
+  data.expenses = data.expenses.filter(e => e.id !== id);
+  saveData(); render();
+}
+
+function renderStats() {
+  // Month chart
+  const months = {};
+  data.sales.forEach(s => {
+    const parts = s.date.split('.');
+    const key = parts[1] + '/' + parts[2];
+    if (!months[key]) months[key] = { rev: 0, cost: 0 };
+    months[key].rev += s.price; months[key].cost += s.cost;
+  });
+  data.expenses.forEach(e => {
+    const parts = e.date.split('.');
+    const key = parts[1] + '/' + parts[2];
+    if (!months[key]) months[key] = { rev: 0, cost: 0 };
+    months[key].cost += e.amount;
+  });
+  const mc = document.getElementById('month-chart');
+  const mkeys = Object.keys(months).sort();
+  if (!mkeys.length) { mc.innerHTML = '<div style="color:var(--muted);font-size:13px;text-align:center;padding:10px">Noch keine Daten</div>'; }
+  else {
+    const profits = mkeys.map(k => months[k].rev - months[k].cost);
+    const maxP = Math.max(...profits.map(Math.abs), 1);
+    mc.innerHTML = mkeys.map((k, i) => {
+      const p = profits[i];
+      const pct = (Math.abs(p) / maxP * 100).toFixed(1);
+      const col = p >= 0 ? '#00e87a' : '#ff4757';
+      return `<div class="bar-row">
+        <div class="bar-label">${k.slice(0,2)}/${k.slice(3,5)}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${col}">${Math.round(Math.abs(p))}</div></div>
+        <div class="bar-val" style="color:${col}">${fmtMoney(p)}</div>
+      </div>`;
+    }).join('');
+  }
+
+  // Category chart
+  const cats = {};
+  data.sales.forEach(s => {
+    if (!cats[s.cat]) cats[s.cat] = { profit: 0, count: 0 };
+    cats[s.cat].profit += s.price - s.cost; cats[s.cat].count++;
+  });
+  const cc = document.getElementById('cat-chart');
+  const catKeys = Object.keys(cats).sort((a,b) => cats[b].profit - cats[a].profit);
+  if (!catKeys.length) { cc.innerHTML = '<div style="color:var(--muted);font-size:13px;text-align:center;padding:10px">Noch keine Daten</div>'; }
+  else {
+    const maxC = Math.max(...catKeys.map(k => Math.abs(cats[k].profit)), 1);
+    cc.innerHTML = catKeys.map(k => {
+      const p = cats[k].profit;
+      const pct = (Math.abs(p) / maxC * 100).toFixed(1);
+      const col = CAT_COLORS[k] || '#6b7280';
+      return `<div class="bar-row">
+        <div class="bar-label" style="font-size:10px;width:48px">${k}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${col}">${cats[k].count}x</div></div>
+        <div class="bar-val" style="color:${col}">${fmtMoney(p)}</div>
+      </div>`;
+    }).join('');
+  }
+
+  // Top items
+  const top = [...data.sales].sort((a,b) => (b.price-b.cost)-(a.price-a.cost)).slice(0,5);
+  const ti = document.getElementById('top-items');
+  if (!top.length) { ti.innerHTML = '<div style="color:var(--muted);font-size:13px;text-align:center;padding:20px">Noch keine Daten</div>'; }
+  else { ti.innerHTML = top.map(s => saleCard(s)).join(''); }
+}
+
+function renderSettings() {
+  document.getElementById('set-sales-count').textContent = data.sales.length;
+  document.getElementById('set-exp-count').textContent = data.expenses.length;
+
+  const months = {};
+  data.sales.forEach(s => {
+    const parts = s.date.split('.');
+    const key = parts[1] + '/' + parts[2];
+    if (!months[key]) months[key] = 0;
+    months[key] += s.price - s.cost;
+  });
+  const best = Object.entries(months).sort((a,b) => b[1]-a[1])[0];
+  document.getElementById('set-best-month').textContent = best ? best[0] + ' (' + fmtMoney(best[1]) + ')' : '–';
+}
+
+// ── Export ────────────────────────────────────────────────────────────────
+function exportCSV() {
+  let csv = 'Typ,Name,Verkaufspreis,Einkaufspreis,Profit,Kategorie,Plattform,Datum\n';
+  data.sales.forEach(s => {
+    csv += `Verkauf,"${s.name}",${s.price},${s.cost},${s.price-s.cost},"${s.cat}","${s.plat}","${s.date}"\n`;
+  });
+  csv += '\nTyp,Name,Betrag,Kategorie,Datum\n';
+  data.expenses.forEach(e => {
+    csv += `Ausgabe,"${e.name}",${e.amount},"${e.cat}","${e.date}"\n`;
+  });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'reselltrack_export.csv';
+  a.click();
+}
+
+function clearAll() {
+  if (confirm('Wirklich alle Daten löschen? Das kann nicht rückgängig gemacht werden.')) {
+    data = { sales: [], expenses: [] };
+    saveData(); render();
+  }
+}
+
+// ── Service Worker ────────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  const swCode = `
+const CACHE='reselltrack-v1';
+const FILES=['/'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)));});
+self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));});
+`;
+  const blob = new Blob([swCode], { type: 'application/javascript' });
+  navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(() => {});
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────
+loadData();
+updateHeader();
+render();
+</script>
+</body>
+</html>
